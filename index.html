@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NEXMART — Fraud Detection Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #080b12;
+    --bg2: #0d1120;
+    --bg3: #111827;
+    --card: #131929;
+    --border: #1e2d47;
+    --accent: #00f5a0;
+    --accent2: #00d4ff;
+    --danger: #ff3b5c;
+    --warn: #ffb347;
+    --text: #e2e8f4;
+    --muted: #5a6a85;
+    --font: 'Syne', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(8,11,18,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;;
+  }
+
+  .logo span { color: var(--muted); -webkit-text-fill-color: var(--muted); font-weight: 400; font-size: 0.8rem; margin-left: 8px; font-family: var(--mono); }
+
+  .header-right { display: flex; align-items: center; gap: 1.5rem; }
+
+  .api-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+    animation: pulse-dot 2s infinite;
+  }
+  .status-dot.online { background: var(--accent); }
+
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .cart-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: var(--font);
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .cart-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .cart-count {
+    background: var(--accent);
+    color: var(--bg);
+    border-radius: 50%;
+    width: 18px; height: 18px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 0;
+    min-height: calc(100vh - 64px);
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── SHOP SIDE ── */
+  .shop-side { padding: 2rem; border-right: 1px solid var(--border); }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Card Profile */
+  .card-profile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem;
+    margin-bottom: 2rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .profile-field label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .profile-field input, .profile-field select {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+  .profile-field input:focus, .profile-field select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .profile-field select option { background: var(--bg2); }
+
+  /* Products Grid */
+  .products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+
+  .product-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+  }
+  .product-card:hover {
+    border-color: var(--accent2);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 32px rgba(0,212,255,0.08);
+  }
+
+  .product-img {
+    height: 130px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.5rem;
+    background: var(--bg2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .product-img::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, transparent 40%, var(--bg2) 100%);
+  }
+
+  .risk-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    padding: 3px 7px;
+    border-radius: 20px;
+    font-weight: 500;
+    z-index: 2;
+  }
+  .risk-low  { background: rgba(0,245,160,0.15); color: var(--accent); border: 1px solid rgba(0,245,160,0.3); }
+  .risk-med  { background: rgba(255,179,71,0.15); color: var(--warn); border: 1px solid rgba(255,179,71,0.3); }
+  .risk-high { background: rgba(255,59,92,0.15); color: var(--danger); border: 1px solid rgba(255,59,92,0.3); }
+
+  .product-info { padding: 1rem; }
+  .product-name { font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+  .product-cat  { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); margin-bottom: 8px; }
+  .product-bottom { display: flex; justify-content: space-between; align-items: center; }
+  .product-price { font-size: 1rem; font-weight: 700; color: var(--accent); }
+
+  .buy-btn {
+    background: transparent;
+    border: 1px solid var(--accent2);
+    color: var(--accent2);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .buy-btn:hover {
+    background: var(--accent2);
+    color: var(--bg);
+  }
+
+  /* ── FRAUD PANEL ── */
+ .fraud-panel {
+    background: var(--bg2);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    position: sticky;
+    top: 64px;
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+  /* Score Ring */
+ .score-ring-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.ring-container {
+    position: relative;
+    width: 120px;
+    height: 120px;
+}
+  .ring-svg { transform: rotate(-90deg); }
+
+  .ring-bg { fill: none; stroke: var(--border); stroke-width: 10; }
+  .ring-fill {
+    fill: none;
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 377;
+    stroke-dashoffset: 377;
+    transition: stroke-dashoffset 0.8s cubic-bezier(0.4,0,0.2,1), stroke 0.4s;
+  }
+
+  .ring-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring-score {
+    font-size: 2rem;
+    font-weight: 800;
+    font-family: var(--mono);
+    line-height: 1;
+  }
+
+  .ring-sub {
+    font-size: 0.6rem;
+    color: var(--muted);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .verdict {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-family: var(--mono);
+  }
+  .verdict-safe    { background: rgba(0,245,160,0.1); color: var(--accent); border: 1px solid rgba(0,245,160,0.3); }
+  .verdict-warn    { background: rgba(255,179,71,0.1); color: var(--warn); border: 1px solid rgba(255,179,71,0.3); }
+  .verdict-danger  { background: rgba(255,59,92,0.1); color: var(--danger); border: 1px solid rgba(255,59,92,0.3); }
+  .verdict-idle    { background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+
+  /* Flags */
+  .flags-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    min-height: 80px;
+  }
+
+  .flags-title {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.75rem;
+  }
+
+  .flag-item {
+    background: rgba(255,59,92,0.08);
+    border: 1px solid rgba(255,59,92,0.2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    color: var(--danger);
+    margin-bottom: 6px;
+    animation: flag-in 0.3s ease;
+  }
+
+  @keyframes flag-in {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .no-flags {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    text-align: center;
+    padding: 1rem 0;
+  }
+
+  /* Details Grid */
+  .details-grid {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.78rem;
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-key { color: var(--muted); font-family: var(--mono); font-size: 0.7rem; }
+  .detail-val { font-family: var(--mono); font-weight: 500; }
+  .detail-val.hot { color: var(--danger); }
+  .detail-val.warm { color: var(--warn); }
+  .detail-val.cool { color: var(--accent); }
+
+  /* Transaction Log */
+ .tx-log {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    flex: 1;
+    min-height: 0;        /* ← add this */
+    overflow-y: auto;     /* ← add this */
+}
+
+  .tx-log-title {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .reset-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  .tx-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.75rem;
+    animation: tx-in 0.3s ease;
+  }
+  .tx-entry:last-child { border-bottom: none; }
+
+  @keyframes tx-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .tx-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .tx-dot.safe   { background: var(--accent); }
+  .tx-dot.risky  { background: var(--warn); }
+  .tx-dot.fraud  { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+  .tx-name { flex: 1; color: var(--text); }
+  .tx-amt  { font-family: var(--mono); font-weight: 600; }
+  .tx-pct  { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2rem;
+    width: 420px;
+    max-width: 90vw;
+    transform: scale(0.9);
+    transition: transform 0.3s;
+  }
+  .modal-overlay.active .modal { transform: scale(1); }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+  }
+
+  .modal-product { display: flex; align-items: center; gap: 1rem; }
+  .modal-emoji { font-size: 2.5rem; }
+  .modal-product-name { font-size: 1.1rem; font-weight: 700; }
+  .modal-product-price { color: var(--accent); font-family: var(--mono); font-size: 1rem; }
+
+  .close-btn {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .close-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  .modal-field { margin-bottom: 1rem; }
+  .modal-field label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 5px;
+  }
+  .modal-field input, .modal-field select {
+    width: 100%;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    transition: border-color 0.2s;
+  }
+  .modal-field input:focus, .modal-field select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .modal-fields-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  .confirm-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    color: var(--bg);
+    padding: 13px;
+    border-radius: 12px;
+    font-family: var(--font);
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: opacity 0.2s, transform 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .confirm-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .confirm-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* FRAUD ALERT OVERLAY */
+  .fraud-alert {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,59,92,0.08);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .fraud-alert.active { opacity: 1; pointer-events: all; }
+
+  .fraud-alert-box {
+    background: var(--card);
+    border: 2px solid var(--danger);
+    border-radius: 20px;
+    padding: 2.5rem;
+    width: 460px;
+    max-width: 90vw;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(255,59,92,0.25);
+    animation: alert-shake 0.4s ease;
+  }
+
+  @keyframes alert-shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .alert-icon { font-size: 4rem; margin-bottom: 1rem; }
+  .alert-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--danger);
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.02em;
+  }
+  .alert-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.5rem; line-height: 1.6; }
+  .alert-score {
+    font-family: var(--mono);
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--danger);
+    margin-bottom: 0.25rem;
+  }
+  .alert-score-label { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); margin-bottom: 1.5rem; text-transform: uppercase; }
+
+  .alert-flags { margin-bottom: 1.5rem; }
+  .alert-flag {
+    background: rgba(255,59,92,0.1);
+    border: 1px solid rgba(255,59,92,0.25);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    color: var(--danger);
+    margin-bottom: 6px;
+  }
+
+  .alert-actions { display: flex; gap: 1rem; }
+  .alert-deny {
+    flex: 1;
+    background: rgba(255,59,92,0.15);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    padding: 12px;
+    border-radius: 10px;
+    font-family: var(--font);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+  }
+  .alert-deny:hover { background: var(--danger); color: white; }
+
+  .alert-approve {
+    flex: 1;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 12px;
+    border-radius: 10px;
+    font-family: var(--font);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+  }
+  .alert-approve:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* SUCCESS */
+  .success-toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 400;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 8px 32px rgba(0,245,160,0.1);
+  }
+  .success-toast.show { transform: translateY(0); opacity: 1; }
+  .toast-icon { font-size: 1.5rem; }
+  .toast-text { font-size: 0.85rem; }
+  .toast-name { font-weight: 700; color: var(--accent); }
+
+  /* Loading spinner */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .analyzing-text {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    text-align: center;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div>
+    <span class="logo">NEX<span style="-webkit-text-fill-color:white">MART</span></span>
+    <span class="logo"><span>// fraud detection demo</span></span>
+  </div>
+  <div class="header-right">
+    <div class="api-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">checking api...</span>
+    </div>
+    <button class="cart-btn">
+      🛒 Cart <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</header>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+
+  <!-- LEFT: SHOP -->
+  <div class="shop-side">
+
+    <div class="section-label">Cardholder Profile</div>
+
+    <!-- Card Profile Form -->
+    <div class="card-profile">
+      <div class="profile-field">
+        <label>Card Number</label>
+        <input type="text" id="ccNum" value="4532015112830366" maxlength="16"/>
+      </div>
+      <div class="profile-field">
+        <label>Home City</label>
+        <select id="homeCity" onchange="updateHomeCoords()">
+          <option value="40.7128,-74.0060">New York, NY</option>
+          <option value="34.0522,-118.2437">Los Angeles, CA</option>
+          <option value="41.8781,-87.6298">Chicago, IL</option>
+          <option value="29.7604,-95.3698">Houston, TX</option>
+          <option value="33.4484,-112.0740">Phoenix, AZ</option>
+          <option value="51.5074,-0.1278">London, UK</option>
+          <option value="48.8566,2.3522">Paris, France</option>
+          <option value="35.6762,139.6503">Tokyo, Japan</option>
+        </select>
+      </div>
+      <div class="profile-field">
+        <label>Age</label>
+        <input type="number" id="age" value="34" min="18" max="90"/>
+      </div>
+      <div class="profile-field">
+        <label>Gender</label>
+        <select id="gender">
+          <option value="M">Male</option>
+          <option value="F">Female</option>
+        </select>
+      </div>
+      <div class="profile-field">
+        <label>State</label>
+        <input type="text" id="state" value="NY" maxlength="2"/>
+      </div>
+      <div class="profile-field">
+        <label>City Pop.</label>
+        <input type="number" id="cityPop" value="8336817"/>
+      </div>
+    </div>
+
+    <div class="section-label">Products</div>
+
+    <!-- Products Grid -->
+    <div class="products-grid" id="productsGrid"></div>
+  </div>
+
+  <!-- RIGHT: FRAUD PANEL -->
+  <div class="fraud-panel">
+    <div class="section-label" style="margin-bottom:0">Fraud Analysis</div>
+
+    <!-- Score Ring -->
+    <div class="score-ring-wrap">
+      <div class="ring-container">
+        <svg class="ring-svg" width="120" height="120" viewBox="0 0 140 140">
+          <circle class="ring-bg" cx="70" cy="70" r="60"/>
+          <circle class="ring-fill" id="ringFill" cx="70" cy="70" r="60"/>
+        </svg>
+        <div class="ring-label">
+          <div class="ring-score" id="ringScore" style="color:var(--muted)">--</div>
+          <div class="ring-sub">fraud risk</div>
+        </div>
+      </div>
+      <div class="verdict verdict-idle" id="verdict">AWAITING TRANSACTION</div>
+    </div>
+
+    <!-- Flags -->
+    <div class="flags-box">
+      <div class="flags-title">🚨 Risk Flags</div>
+      <div id="flagsList"><div class="no-flags">No flags detected</div></div>
+    </div>
+
+    <!-- Details -->
+    <div class="details-grid">
+      <div class="detail-row">
+        <span class="detail-key">Travel Speed</span>
+        <span class="detail-val" id="dSpeed">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">Consec. Distance</span>
+        <span class="detail-val" id="dDist">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">Time Gap</span>
+        <span class="detail-val" id="dTime">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">Amount Z-Score</span>
+        <span class="detail-val" id="dZscore">—</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-key">Dist. Home→Merchant</span>
+        <span class="detail-val" id="dHomeDist">—</span>
+      </div>
+    </div>
+
+    <!-- Transaction Log -->
+    <div class="tx-log">
+      <div class="tx-log-title">
+        Transaction Log
+        <button class="reset-btn" onclick="resetSession()">↺ Reset</button>
+      </div>
+      <div id="txLog"><div class="no-flags">No transactions yet</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- BUY MODAL -->
+<div class="modal-overlay" id="buyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-product">
+        <div class="modal-emoji" id="modalEmoji">🛍️</div>
+        <div>
+          <div class="modal-product-name" id="modalName">Product</div>
+          <div class="modal-product-price" id="modalPrice">$0.00</div>
+        </div>
+      </div>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="modal-field">
+      <label>Merchant Location (simulates where purchase happens)</label>
+      <select id="merchantCity" onchange="updateMerchCoords()">
+        <option value="40.7128,-74.0060">New York, NY (Same City)</option>
+        <option value="34.0522,-118.2437">Los Angeles, CA</option>
+        <option value="41.8781,-87.6298">Chicago, IL</option>
+        <option value="51.5074,-0.1278">London, UK 🌍</option>
+        <option value="48.8566,2.3522">Paris, France 🌍</option>
+        <option value="35.6762,139.6503">Tokyo, Japan 🌍</option>
+        <option value="55.7558,37.6173">Moscow, Russia 🌍</option>
+        <option value="-33.8688,151.2093">Sydney, Australia 🌍</option>
+      </select>
+    </div>
+
+    <div class="modal-fields-row">
+      <div class="modal-field">
+        <label>Amount ($)</label>
+        <input type="number" id="modalAmt" value="0" step="0.01"/>
+      </div>
+      <div class="modal-field">
+        <label>Minutes since last tx</label>
+        <input type="number" id="timeSinceLast" value="60" min="1"/>
+      </div>
+    </div>
+
+    <div class="modal-fields-row">
+      <div class="modal-field">
+        <label>Card avg spend ($)</label>
+        <input type="number" id="cardAvg" value="80" step="0.01"/>
+      </div>
+      <div class="modal-field">
+        <label>Card spend std dev</label>
+        <input type="number" id="cardStd" value="60" step="0.01"/>
+      </div>
+    </div>
+
+    <button class="confirm-btn" id="confirmBtn" onclick="submitPurchase()">
+      ⚡ Analyze & Purchase
+    </button>
+  </div>
+</div>
+
+<!-- FRAUD ALERT -->
+<div class="fraud-alert" id="fraudAlert">
+  <div class="fraud-alert-box">
+    <div class="alert-icon">🚨</div>
+    <div class="alert-title">FRAUD DETECTED</div>
+    <div class="alert-sub">Our AI flagged this transaction as high-risk.<br/>The model detected suspicious patterns.</div>
+    <div class="alert-score" id="alertScore">0%</div>
+    <div class="alert-score-label">Fraud Probability</div>
+    <div class="alert-flags" id="alertFlags"></div>
+    <div class="alert-actions">
+      <button class="alert-deny" onclick="denyTransaction()">🚫 Deny Transaction</button>
+      <button class="alert-approve" onclick="approveAnyway()">Override & Approve</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS TOAST -->
+<div class="success-toast" id="successToast">
+  <div class="toast-icon">✅</div>
+  <div class="toast-text">
+    <div class="toast-name" id="toastName">Transaction Approved</div>
+    <div style="color:var(--muted);font-size:0.75rem" id="toastSub">Low fraud risk detected</div>
+  </div>
+</div>
+
+<script>
+// ── PRODUCTS DATA ──────────────────────────────────────
+const PRODUCTS = [
+  { name: "MacBook Pro",       emoji: "💻", price: 2499.00, category: "shopping_net",  risk: "high" },
+  { name: "Nike Air Max",      emoji: "👟", price:  189.99, category: "shopping_pos",  risk: "med"  },
+  { name: "Whole Foods Run",   emoji: "🛒", price:   67.43, category: "grocery_pos",   risk: "low"  },
+  { name: "Netflix Sub",       emoji: "📺", price:   15.99, category: "misc_net",      risk: "high" },
+  { name: "Shell Gas Station", emoji: "⛽", price:   52.10, category: "gas_transport", risk: "med"  },
+  { name: "Dinner at Nobu",    emoji: "🍣", price:  240.00, category: "food_dining",   risk: "low"  },
+  { name: "Gym Membership",    emoji: "💪", price:   49.99, category: "health_fitness",risk: "low"  },
+  { name: "Amazon Purchase",   emoji: "📦", price:  349.99, category: "shopping_net",  risk: "high" },
+  { name: "Uber Ride",         emoji: "🚗", price:   23.50, category: "gas_transport", risk: "low"  },
+  { name: "Rolex Watch",       emoji: "⌚", price: 8500.00, category: "shopping_net",  risk: "high" },
+  { name: "Kids Toys",         emoji: "🧸", price:   44.99, category: "kids_pets",     risk: "low"  },
+  { name: "Home Depot",        emoji: "🔨", price:  198.75, category: "home",          risk: "low"  },
+];
+
+// ── STATE ─────────────────────────────────────────────
+let currentProduct = null;
+let cartCount = 0;
+let txHistory = [];
+let txCount1h = 0;
+let txCount1d = 0;
+let homeCoords   = { lat: 40.7128, lng: -74.0060 };
+let merchantCoords = { lat: 40.7128, lng: -74.0060 };
+const API = 'http://localhost:5000';
+
+// ── CHECK API STATUS ──────────────────────────────────
+async function checkAPI() {
+  try {
+    const r = await fetch(`${API}/ping`, { signal: AbortSignal.timeout(2000) });
+    if (r.ok) {
+      document.getElementById('statusDot').classList.add('online');
+      document.getElementById('statusText').textContent = 'api online';
+    }
+  } catch {
+    document.getElementById('statusText').textContent = 'api offline — start app.py';
+  }
+}
+checkAPI();
+setInterval(checkAPI, 5000);
+
+// ── RENDER PRODUCTS ───────────────────────────────────
+function renderProducts() {
+  const grid = document.getElementById('productsGrid');
+  grid.innerHTML = PRODUCTS.map((p, i) => `
+    <div class="product-card" onclick="openModal(${i})">
+      <div class="product-img">
+        ${p.emoji}
+        <div class="risk-badge risk-${p.risk}">
+          ${p.risk === 'high' ? '⚠ HIGH RISK' : p.risk === 'med' ? '~ MED RISK' : '✓ LOW RISK'}
+        </div>
+      </div>
+      <div class="product-info">
+        <div class="product-name">${p.name}</div>
+        <div class="product-cat">${p.category}</div>
+        <div class="product-bottom">
+          <div class="product-price">$${p.price.toFixed(2)}</div>
+          <button class="buy-btn">BUY</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── MODAL ─────────────────────────────────────────────
+function openModal(idx) {
+  currentProduct = PRODUCTS[idx];
+  document.getElementById('modalEmoji').textContent = currentProduct.emoji;
+  document.getElementById('modalName').textContent  = currentProduct.name;
+  document.getElementById('modalPrice').textContent = `$${currentProduct.price.toFixed(2)}`;
+  document.getElementById('modalAmt').value  = currentProduct.price.toFixed(2);
+  document.getElementById('buyModal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('buyModal').classList.remove('active');
+}
+
+function updateHomeCoords() {
+  const val = document.getElementById('homeCity').value.split(',');
+  homeCoords = { lat: parseFloat(val[0]), lng: parseFloat(val[1]) };
+}
+
+function updateMerchCoords() {
+  const val = document.getElementById('merchantCity').value.split(',');
+  merchantCoords = { lat: parseFloat(val[0]), lng: parseFloat(val[1]) };
+}
+
+// ── SUBMIT PURCHASE ───────────────────────────────────
+async function submitPurchase() {
+  const btn = document.getElementById('confirmBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Analyzing...';
+
+  const minutesAgo = parseInt(document.getElementById('timeSinceLast').value) || 60;
+  const now = Math.floor(Date.now() / 1000);
+
+  txCount1h++;
+  txCount1d++;
+
+  const payload = {
+    cc_num:    document.getElementById('ccNum').value,
+    amt:       parseFloat(document.getElementById('modalAmt').value),
+    category:  currentProduct.category,
+    merch_lat: merchantCoords.lat,
+    merch_long: merchantCoords.lng,
+    user_lat:  homeCoords.lat,
+    user_long: homeCoords.lng,
+    unix_time: now,
+    age:       parseInt(document.getElementById('age').value),
+    gender:    document.getElementById('gender').value,
+    state:     document.getElementById('state').value,
+    city_pop:  parseInt(document.getElementById('cityPop').value),
+    tx_count_1h: txCount1h,
+    tx_count_1d: txCount1d,
+    card_avg_amt: parseFloat(document.getElementById('cardAvg').value),
+    card_std_amt: parseFloat(document.getElementById('cardStd').value),
+    amt_change_ratio: txHistory.length > 0
+      ? parseFloat(document.getElementById('modalAmt').value) / (txHistory[txHistory.length-1].amt || 1)
+      : 1.0,
+  };
+
+  try {
+    const res  = await fetch(`${API}/score`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    closeModal();
+    updateFraudPanel(data);
+    addToTxLog(currentProduct, payload.amt, data);
+
+    if (data.is_fraud) {
+      showFraudAlert(data);
+    } else {
+      showSuccess(currentProduct.name, data.fraud_probability);
+      cartCount++;
+      document.getElementById('cartCount').textContent = cartCount;
+    }
+  } catch (e) {
+    alert('❌ Cannot connect to API. Make sure app.py is running on port 5000!');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '⚡ Analyze & Purchase';
+}
+
+// ── UPDATE FRAUD PANEL ────────────────────────────────
+function updateFraudPanel(data) {
+  const score = data.fraud_probability;
+  const pct   = score / 100;
+
+  // Ring
+  const circumference = 377;
+  const offset = circumference - (pct * circumference);
+  const ring   = document.getElementById('ringFill');
+  ring.style.strokeDashoffset = offset;
+
+  const color = score >= 70 ? 'var(--danger)' : score >= 40 ? 'var(--warn)' : 'var(--accent)';
+  ring.style.stroke = color;
+
+  const scoreEl = document.getElementById('ringScore');
+  scoreEl.textContent = `${score.toFixed(0)}%`;
+  scoreEl.style.color = color;
+
+  // Verdict
+  const verdictEl = document.getElementById('verdict');
+  verdictEl.className = 'verdict';
+  if (score >= 70) {
+    verdictEl.classList.add('verdict-danger');
+    verdictEl.textContent = '🚨 HIGH RISK';
+  } else if (score >= 40) {
+    verdictEl.classList.add('verdict-warn');
+    verdictEl.textContent = '⚠ SUSPICIOUS';
+  } else {
+    verdictEl.classList.add('verdict-safe');
+    verdictEl.textContent = '✓ LOW RISK';
+  }
+
+  // Flags
+  const flagsEl = document.getElementById('flagsList');
+  if (data.flags && data.flags.length > 0) {
+    flagsEl.innerHTML = data.flags.map(f => `<div class="flag-item">${f}</div>`).join('');
+  } else {
+    flagsEl.innerHTML = '<div class="no-flags">✓ No suspicious flags</div>';
+  }
+
+  // Details
+  const d = data.details;
+  const speedVal = d.travel_speed_kmh;
+  const speedClass = speedVal > 500 ? 'hot' : speedVal > 200 ? 'warm' : 'cool';
+  document.getElementById('dSpeed').className     = `detail-val ${speedClass}`;
+  document.getElementById('dSpeed').textContent   = `${speedVal.toFixed(0)} km/h`;
+  document.getElementById('dDist').textContent    = `${d.consec_dist_km.toFixed(0)} km`;
+  document.getElementById('dTime').textContent    = `${d.time_gap_hours.toFixed(2)} hrs`;
+
+  const zClass = Math.abs(d.amt_zscore) > 3 ? 'hot' : Math.abs(d.amt_zscore) > 1.5 ? 'warm' : 'cool';
+  document.getElementById('dZscore').className    = `detail-val ${zClass}`;
+  document.getElementById('dZscore').textContent  = d.amt_zscore.toFixed(2);
+  document.getElementById('dHomeDist').textContent= `${d.dist_home_to_merchant.toFixed(0)} km`;
+}
+
+// ── TX LOG ────────────────────────────────────────────
+function addToTxLog(product, amt, data) {
+  txHistory.push({ name: product.name, amt, result: data });
+  const logEl = document.getElementById('txLog');
+
+  const score    = data.fraud_probability;
+  const dotClass = score >= 70 ? 'fraud' : score >= 40 ? 'risky' : 'safe';
+
+  const entry = document.createElement('div');
+  entry.className = 'tx-entry';
+  entry.innerHTML = `
+    <div class="tx-dot ${dotClass}"></div>
+    <div class="tx-name">${product.emoji} ${product.name}</div>
+    <div class="tx-amt">$${amt.toFixed(2)}</div>
+    <div class="tx-pct">${score.toFixed(0)}%</div>
+  `;
+
+  if (logEl.querySelector('.no-flags')) logEl.innerHTML = '';
+  logEl.prepend(entry);
+}
+
+// ── FRAUD ALERT ───────────────────────────────────────
+function showFraudAlert(data) {
+  document.getElementById('alertScore').textContent = `${data.fraud_probability.toFixed(1)}%`;
+
+  const flagsEl = document.getElementById('alertFlags');
+  flagsEl.innerHTML = (data.flags || []).map(f =>
+    `<div class="alert-flag">${f}</div>`
+  ).join('');
+
+  document.getElementById('fraudAlert').classList.add('active');
+}
+
+function denyTransaction() {
+  document.getElementById('fraudAlert').classList.remove('active');
+  showToast('❌', 'Transaction Denied', 'Blocked by fraud detection system', 'var(--danger)');
+}
+
+function approveAnyway() {
+  document.getElementById('fraudAlert').classList.remove('active');
+  cartCount++;
+  document.getElementById('cartCount').textContent = cartCount;
+  showToast('⚠️', 'Override Approved', 'Transaction forced through — flagged for review', 'var(--warn)');
+}
+
+// ── SUCCESS TOAST ─────────────────────────────────────
+function showSuccess(name, score) {
+  showToast('✅', `${name} Purchased!`, `Fraud risk: ${score.toFixed(1)}% — Safe to proceed`, 'var(--accent)');
+}
+
+function showToast(icon, title, sub, color) {
+  const t    = document.getElementById('successToast');
+  const border = color;
+  t.style.borderColor = border;
+  document.getElementById('toastName').style.color = color;
+  document.getElementById('toastName').textContent = title;
+  document.getElementById('toastSub').textContent  = sub;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ── RESET SESSION ─────────────────────────────────────
+async function resetSession() {
+  txCount1h = 0; txCount1d = 0; txHistory = [];
+  document.getElementById('txLog').innerHTML     = '<div class="no-flags">No transactions yet</div>';
+  document.getElementById('flagsList').innerHTML = '<div class="no-flags">No flags detected</div>';
+  document.getElementById('ringScore').textContent  = '--';
+  document.getElementById('ringScore').style.color  = 'var(--muted)';
+  document.getElementById('ringFill').style.strokeDashoffset = 377;
+  document.getElementById('verdict').className   = 'verdict verdict-idle';
+  document.getElementById('verdict').textContent = 'AWAITING TRANSACTION';
+  ['dSpeed','dDist','dTime','dZscore','dHomeDist'].forEach(id => {
+    document.getElementById(id).textContent = '—';
+    document.getElementById(id).className = 'detail-val';
+  });
+  await fetch(`${API}/reset`, { method: 'POST' }).catch(()=>{});
+}
+
+// ── INIT ──────────────────────────────────────────────
+renderProducts();
+</script>
+</body>
+</html>
